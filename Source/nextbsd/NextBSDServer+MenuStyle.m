@@ -628,6 +628,7 @@ static CGFloat statusItemsWidth = 0;
     frame.origin.x = MAX(NSMinX(vis), NSMaxX(vis) - NSWidth(frame));
   frame.origin.y = NSMaxY(vis) - NSHeight(frame);
   [win setFrameOrigin: frame.origin];
+  [self _resyncMenuWindow: win];
   NSDebugLLog(@"NextBSD", @"main menu settled at %@",
 	      NSStringFromRect([win frame]));
   /* Once the moves' saving is done, whatever it saved or dropped. */
@@ -638,6 +639,30 @@ static CGFloat statusItemsWidth = 0;
 	       afterDelay: MENU_SETTLE_DELAY];
   if (menuSettleUntil == 0)
     DESTROY(settleMenuLocation);
+}
+
+/*
+ * Send the settled menu's frame to WindowServer even when nothing here
+ * thinks it moved. Leaving the Mac style, libs-gui places the menu
+ * window, still WindowServer's menu bar, at its NeXT place before the
+ * backend says it has no bar. WindowServer snaps a bar's move back to
+ * the strip and reports that frame, and the report can come in after a
+ * later move was sent (the menu placed again in the usable area of the
+ * moment, a Dock's height lower). The NSWindow and w->frame then say
+ * the menu is at the top while WindowServer shows it lower, the settle
+ * above moves nothing, and every click on the menu lands a Dock's
+ * height off the items under the pointer.
+ */
+- (void) _resyncMenuWindow: (NSWindow *)win
+{
+  nextbsd_window_t *w = [self windowWithNumber: [win windowNumber]];
+  ws_rect_t	    r;
+
+  if (w == NULL || conn == NULL)
+    return;
+  w->frame = [win frame];
+  r = [self wsRectFromNSRect: w->frame];
+  ws_window_set_frame(conn, w->number, &r);
 }
 
 /* Save the NeXT main menu's place after a switch, whatever libs-gui
