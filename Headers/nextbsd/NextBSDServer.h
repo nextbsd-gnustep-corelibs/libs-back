@@ -400,6 +400,7 @@ typedef struct nextbsd_cursor
 /* The usable area changed: just after a switch to the NeXT style, put
    the main menu back at its place once it settles. */
 - (void) _scheduleMainMenuSettle;
+- (void) _resyncMenuWindow: (NSWindow *)win;
 /* WindowServer's status items reach a new width in from the bar's end
    (welcome, WS_EVENT_USABLE_AREA): the bar's titles stop short of it. */
 - (void) _statusItemsWidthChanged;
