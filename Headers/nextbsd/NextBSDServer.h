@@ -397,6 +397,7 @@ typedef struct nextbsd_cursor
 - (void) applyMenuStyle;
 /* Tell WindowServer the Mac menu bar's height (0 for no bar). */
 - (void) _reportMenuBar;
+- (void) _drawInactiveMenuBar;
 /* The usable area changed: just after a switch to the NeXT style, put
    the main menu back at its place once it settles. */
 - (void) _scheduleMainMenuSettle;
