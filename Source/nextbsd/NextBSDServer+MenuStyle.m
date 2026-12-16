@@ -435,6 +435,12 @@ static CGFloat statusItemsWidth = 0;
   /* A theme declares its own default; the user's choice still wins. */
   if (launched)
     [self applyMenuStyle];
+  /* A new appearance (Light, Dark) redraws the windows that are in, but
+     an inactive app's bar is out while WindowServer may be showing it
+     (nextbsd/nextbsd#965): draw it in the new colours too. */
+  if (launched && ![NSApp isActive]
+      && currentMenuInterfaceStyle() == NSMacintoshInterfaceStyle)
+    [self _drawInactiveMenuBar];
 }
 
 - (void) _desktopSettingsChanged: (NSNotification *)n
@@ -551,6 +557,15 @@ static CGFloat statusItemsWidth = 0;
 
   [main setMain: YES];
 
+  /* An app that isn't active (Workspace, while Welcome picks the Mac
+     style) draws its menu again only when it next becomes active, but
+     WindowServer can show its bar now: the desktop's bar stays up under
+     an agent such as Welcome. Until then the bar's window held the old
+     NeXT menu's title, a stub "Workspace" tab (nextbsd/nextbsd#965). Draw
+     it in the new style at once (-_drawInactiveMenuBar). */
+  if (new == NSMacintoshInterfaceStyle && ![NSApp isActive])
+    [self _drawInactiveMenuBar];
+
   if (new == NSNextStepInterfaceStyle || new == GSWindowMakerInterfaceStyle)
     [self _restoreNextMenuOrder: main];
 
@@ -562,6 +577,38 @@ static CGFloat statusItemsWidth = 0;
 	showTornOff(m);
       DESTROY(tornOffMenus);
     }
+}
+
+/*
+ * Draw an inactive app's new Mac bar now. libs-gui draws a window only
+ * while it's ordered in, and an app that isn't active has its menu
+ * ordered out; WindowServer, not the app, decides when a bar shows
+ * (WS_MSG_SET_MENU_BAR), so ordering it in to draw it changes nothing on
+ * screen. Name it as the bar first, so WindowServer keeps it under its
+ * rule, then order it in, draw it, and order it out again as libs-gui
+ * had it.
+ */
+- (void) _drawInactiveMenuBar
+{
+  NSMenu     *main = [NSApp mainMenu];
+  NSMenuView *rep = (NSMenuView *)[main menuRepresentation];
+  NSWindow   *win = [rep window];
+
+  if (win == nil || ![rep isHorizontal])
+    return;
+  if ([rep respondsToSelector: @selector(setNeedsSizing:)])
+    [rep setNeedsSizing: YES];
+  if ([rep respondsToSelector: @selector(sizeToFit)])
+    [rep sizeToFit];
+  [self _reportMenuBar];
+  if (![win isVisible])
+    {
+      [win orderFrontRegardless];
+      [win display];
+      [win orderOut: nil];
+    }
+  else
+    [win display];
 }
 
 /*
