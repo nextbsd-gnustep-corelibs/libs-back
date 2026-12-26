@@ -491,8 +491,12 @@ utf8_string(const char *text, size_t size)
 	chars = plain;
       if (plain == nil)
 	plain = chars;
+      /* A key that types nothing (Henkan, Muhenkan, Zenkaku_Hankaku, the
+	 Mac's かな and 英数 keys, a dead key) still goes to the app, with
+	 no characters, as the X11 backend sends it: an input method can
+	 tell it by its keyCode (the XKB keycode, as on X11). */
       if (chars == nil)
-	return;		/* a dead key, or nothing to type */
+	chars = plain = @"";
     }
   if (k->keysym >= KS_KP_First && k->keysym <= KS_KP_Last)
     flags |= NSNumericPadKeyMask;
